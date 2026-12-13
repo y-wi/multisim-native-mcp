@@ -4,13 +4,13 @@ English · [简体中文](README.zh-CN.md)
 
 Multisim Native MCP connects an AI assistant to NI Multisim on Windows. Build and edit schematics—including all 19 native right-hand Instruments toolbar virtual instruments—run native simulations, and save designs as editable `.ms14` files.
 
-## What's new in v0.5.4
+## What's new in v0.6.0
 
-- **Automatic client setup.** The Windows installer detects installed MCP clients, registers the server, and syncs the bundled Multisim skill.
-- **Bundled skill and examples.** Look up common component pins and parameters, and adapt workflow templates for voltage dividers, RC filters, and live indicators. Clients can also read the guides through MCP resources.
-- **Signal resolution and net names.** Waveform workflows recover component IDs after topology refreshes, and wire labels are checked for naming conflicts across sheets.
+- **19 virtual instruments.** Find and place instruments from the Multisim toolbar by English name, Chinese name or reference prefix. The five new tools bring the default catalog to 91.
+- **Instrument settings in workflows.** Configure a scope or meter by reference or workflow binding. Save verification checks persistent settings after reopening the circuit.
+- **Live readings and trace files.** Read supported meters during interactive simulation. Export oscilloscope traces to `.scp` and Bode plots to `.bod`.
 
-[Release downloads](https://github.com/y-wi/multisim-native-mcp/releases/tag/v0.5.4) · [Changelog](CHANGELOG.md)
+[Release downloads](https://github.com/y-wi/multisim-native-mcp/releases/tag/v0.6.0) · [Changelog](CHANGELOG.md)
 
 ## Install (one command, auto-detects harnesses + installs skill)
 
@@ -25,7 +25,7 @@ Run the installer in PowerShell. By default (`-Client auto`), it installs the ru
 
 ```powershell
 $installer = Join-Path $env:TEMP 'multisim-native-install.ps1'
-Invoke-WebRequest 'https://github.com/y-wi/multisim-native-mcp/releases/download/v0.5.4/install.ps1' -OutFile $installer
+Invoke-WebRequest 'https://github.com/y-wi/multisim-native-mcp/releases/download/v0.6.0/install.ps1' -OutFile $installer
 & $installer
 ```
 

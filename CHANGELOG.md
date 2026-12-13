@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
-- Add native support for all 19 right-hand Instruments toolbar virtual instruments (Multimeter, Function Generator, Wattmeter, 2-Ch/4-Ch Oscilloscope, Bode Plotter, Frequency Counter, Word Generator, Logic Converter, Logic Analyzer, IV Analyzer, Distortion Analyzer, Spectrum Analyzer, Network Analyzer, Agilent 33120A/34401A/54622D, Tektronix TDS 2024, and Current Probe) using Multisim's exported C++ APIs without GUI automation or hardcoded RVAs.
-- Add 5 dedicated MCP tools (`native_list_instruments`, `native_place_instrument`, `native_get_instrument_settings`, `native_set_instrument_settings`, `native_export_instrument_data`), expanding the default catalog to 91 tools, plus `matching_instruments` hints in `native_search_library`.
-- Support virtual instrument placement and configuration inside `native_edit_batch` and `native_run_workflow` (`place_instrument` / `set_instrument_settings`), live `instrument_readouts` in `native_interactive_status(include_displays=true)`, `.scp`/`.bod` trace export, and full `.ms14` save-reopen verification of persistent instrument settings.
+- Add five tools for discovering, placing, inspecting, configuring and exporting data from 19 Multisim toolbar instruments. The default catalog now lists 91 tools. Library searches suggest matching instruments.
+- Place and configure instruments in batches and workflows using reference designators or bindings. Verify persistent settings after reopening a circuit and restore current probe labels from saved ratios.
+- Read supported meters during interactive simulation with `native_interactive_status(include_displays=true)`. Export oscilloscope traces to `.scp` and Bode plots to `.bod`. Preserve existing files if the instrument fails to write new data.
+- Reject internal write instructions in public edit requests. Use the `settings` field for friendly names and native property paths.
 
 ## 0.5.4
 

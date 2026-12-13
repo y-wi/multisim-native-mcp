@@ -4,13 +4,13 @@
 
 Multisim Native MCP 将 AI 助手连接到 Windows 上的 NI Multisim。可搭建和修改原理图（包含最右侧仪器栏全部 19 种原生虚拟仪器）、运行原生仿真，并将设计保存为可在 Multisim 中继续编辑的 `.ms14` 文件。
 
-## v0.5.4 更新
+## v0.6.0 更新
 
-- **自动配置客户端。** Windows 安装器可检测已安装的 MCP 客户端、注册服务，并同步内置的 Multisim 技能。
-- **内置技能和示例。** 提供常用器件引脚与参数速查，以及分压、RC 滤波和实时显示读数的工作流模板。客户端也可以通过 MCP 资源读取技能文档。
-- **信号解析与网络命名。** 波形工作流在拓扑刷新后重新匹配元件 ID，设置导线网络名时会检查跨图纸命名冲突。
+- **支持 19 种虚拟仪器。** 可按英文名、中文名或位号前缀查找并放置 Multisim 仪器栏中的仪器。新增 5 个工具，默认工具数增至 91 个。
+- **在工作流中配置仪器。** 可按位号或工作流绑定设置示波器、万用表等仪器。保存验证会重新打开电路，核对仪器设置。
+- **读取实时数据并导出波形。** 交互仿真时可读取万用表、功率计等仪器的读数。示波器波形可导出为 `.scp`，波特图可导出为 `.bod`。
 
-[发行下载](https://github.com/y-wi/multisim-native-mcp/releases/tag/v0.5.4) · [更新日志](CHANGELOG.md)
+[发行下载](https://github.com/y-wi/multisim-native-mcp/releases/tag/v0.6.0) · [更新日志](CHANGELOG.md)
 
 ## 安装（一条命令自动识别 Harness 并安装 Skill）
 
@@ -25,7 +25,7 @@ Multisim Native MCP 将 AI 助手连接到 Windows 上的 NI Multisim。可搭�
 
 ```powershell
 $installer = Join-Path $env:TEMP 'multisim-native-install.ps1'
-Invoke-WebRequest 'https://github.com/y-wi/multisim-native-mcp/releases/download/v0.5.4/install.ps1' -OutFile $installer
+Invoke-WebRequest 'https://github.com/y-wi/multisim-native-mcp/releases/download/v0.6.0/install.ps1' -OutFile $installer
 & $installer
 ```
 
