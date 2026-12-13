@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 import unittest
+
+import pytest
 
 from multisim_native_mcp import (
     bridge,
@@ -12,6 +15,54 @@ from multisim_native_mcp import (
     server,
     workflow_contracts,
 )
+from multisim_native_mcp.service import EditorService
+from multisim_native_mcp.workflows import NeedsInput, WorkflowManager
+
+
+@pytest.mark.parametrize('operation', ['placeInstrument', 'setInstrumentSettings'])
+def test_only_compiled_instrument_writes_reach_native_edits(tmp_path, operation):
+    host = EditorService()
+    manager = WorkflowManager(host, tmp_path)
+    op = {'operation': operation, 'arguments': {
+        'ref': 'XSC1', 'writes': [{'path': ['NI_EWB_TIMEBASE_SCALE_VALUE'], 'value': -1}],
+    }}
+    try:
+        with pytest.raises(ValueError, match='Use settings'):
+            host.batch([op])
+        with pytest.raises(NeedsInput, match='Use settings'):
+            manager._preflight_edits([op], {})
+    finally:
+        manager.shutdown()
+        host.close()
+
+
+def test_trace_overwrite_requires_fresh_native_output(tmp_path, monkeypatch):
+    host = EditorService()
+    target = tmp_path / 'scope.scp'
+    target.write_bytes(b'previous')
+    payload = None
+
+    def call(method, args):
+        if method == 'getInstrumentSettings':
+            return {'instrument_manager': 'scope'}
+        assert method == 'exportInstrumentData'
+        if payload is not None:
+            Path(args['path']).write_bytes(payload)
+        return {'path': args['path']}
+
+    monkeypatch.setattr(host, 'call', call)
+    with pytest.raises(FileExistsError):
+        host.export_instrument_data('XSC1', str(target))
+    for payload in (None, b''):
+        with pytest.raises(RuntimeError, match='did not produce'):
+            host.export_instrument_data('XSC1', str(target), overwrite=True)
+        assert target.read_bytes() == b'previous'
+    payload = b'0\r\n1\r\n' * 15
+    result = host.export_instrument_data('XSC1', str(target), overwrite=True)
+    assert result['path'] == str(target)
+    assert target.read_bytes() == payload and result['bytes'] == len(payload)
+    assert result['line_count'] == 30 and len(result['preview'].splitlines()) == 25
+    assert list(tmp_path.iterdir()) == [target]
 
 
 class VirtualInstrumentsTests(unittest.TestCase):
@@ -108,6 +159,8 @@ class VirtualInstrumentsTests(unittest.TestCase):
             instruments.compile_instrument_settings(fgen, {'bogus_knob': 1})
         with self.assertRaisesRegex(ValueError, 'Duplicate setting target'):
             instruments.compile_instrument_settings(fgen, {'frequency_hz': 100, 'NI_EWB_FREQUENCY_VALUE': 200})
+        with self.assertRaisesRegex(ValueError, 'must not be empty'):
+            instruments.compile_instrument_settings(instruments.resolve_instrument('scope_4ch'), {'channel_a': {}})
 
     def test_filter_persistent_props_strips_volatile_fields(self):
         raw = {

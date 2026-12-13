@@ -942,6 +942,8 @@ def compile_instrument_settings(entry: dict[str, Any] | None, settings: dict[str
             continue
         # Support nested convenience objects on 4-channel oscilloscope: channel_a: {scale_v_per_div: 2, coupling: 'DC'}
         if entry and entry['instrument'] == 'oscilloscope_4ch' and key in ('channel_a', 'channel_b', 'channel_c', 'channel_d') and isinstance(raw_value, dict):
+            if not raw_value:
+                raise ValueError(f'{key} mapping must not be empty')
             for sub_key, sub_val in raw_value.items():
                 full_key = f'{key}_{sub_key}'
                 if full_key not in by_friendly:

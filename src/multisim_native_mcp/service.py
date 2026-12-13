@@ -502,8 +502,6 @@ class EditorService(NativeHost):
                     args['writes'] = compile_instrument_settings(entry, settings)
             return args
         if op_name == 'setInstrumentSettings':
-            if 'writes' in args and args['writes']:
-                return args
             settings = args.pop('settings', None)
             if not isinstance(settings, dict) or not settings:
                 raise ValueError('setInstrumentSettings requires a non-empty settings mapping')
@@ -618,21 +616,34 @@ class EditorService(NativeHost):
         with self.lock:
             info = self.call('getInstrumentSettings', {'ref': component_ref})
             entry = lookup_by_native(info.get('instrument_manager'), info.get('instrument_type'))
-            suffixes = set(entry.get('export_data_formats', [])) if entry else {'.scp', '.bod', '.txt'}
+            suffixes = set(entry.get('export_data_formats', [])) if entry else set()
             if not suffixes:
-                raise ValueError(f"{component_ref} ({entry['instrument']}) does not support native trace data export; supported instruments: oscilloscope (.scp), oscilloscope_4ch (.scp), bode_plotter (.bod)")
+                raise ValueError(f"{component_ref} does not support native trace data export; supported instruments: oscilloscope (.scp), oscilloscope_4ch (.scp), bode_plotter (.bod)")
             path = self.output_path(output_path, suffixes, overwrite)
-            result = self.call('exportInstrumentData', {'ref': component_ref, 'path': str(path)})
-        if not path.is_file() or path.stat().st_size == 0:
-            raise RuntimeError(f'Instrument {component_ref} did not produce trace data (start and run interactive simulation first to collect waveform samples)')
-        text = path.read_text(encoding='utf-8', errors='replace')
-        lines = text.splitlines()
+            # The native exporter returns void and may leave its target untouched.
+            with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+                trace = Path(staging) / path.name
+                result = self.call('exportInstrumentData', {'ref': component_ref, 'path': str(trace)})
+                if not trace.is_file() or trace.stat().st_size == 0:
+                    raise RuntimeError(f'Instrument {component_ref} did not produce trace data (start and run interactive simulation first to collect waveform samples)')
+                size = trace.stat().st_size
+                preview = []
+                line_count = 0
+                with trace.open(encoding='utf-8', errors='replace') as stream:
+                    for line_count, line in enumerate(stream, 1):
+                        if line_count <= 25:
+                            preview.append(line.rstrip('\n'))
+                if overwrite:
+                    trace.replace(path)
+                else:
+                    trace.rename(path)
         return {
             **result,
-            'instrument': entry['instrument'] if entry else info.get('instrument_manager'),
-            'bytes': path.stat().st_size,
-            'line_count': len(lines),
-            'preview': '\n'.join(lines[:25]),
+            'path': str(path),
+            'instrument': entry['instrument'],
+            'bytes': size,
+            'line_count': line_count,
+            'preview': '\n'.join(preview),
             'source': 'native instrument data exporter',
         }
 
@@ -915,6 +926,8 @@ class EditorService(NativeHost):
                 raise ValueError('Rotation must be finite')
             if 'axis' in args and args.get('axis') not in ('horizontal','vertical'):
                 raise ValueError('Invalid mirror axis')
+        if op in ('placeInstrument','setInstrumentSettings') and 'writes' in args:
+            raise ValueError('Use settings instead of internal instrument writes')
         if op=='placeInstrument':
             entry=resolve_instrument(args.get('instrument',''))
             if 'x' not in args or 'y' not in args:raise ValueError('placeInstrument requires x and y')
@@ -930,9 +943,8 @@ class EditorService(NativeHost):
                 if args['settings']:compile_instrument_settings(entry,args['settings'])
         if op=='setInstrumentSettings':
             if not isinstance(args.get('ref'),str) or not args['ref'] or '\0' in args['ref']:raise ValueError('setInstrumentSettings requires component_ref/ref')
-            if 'writes' not in args:
-                if not isinstance(args.get('settings'),dict) or not args['settings']:
-                    raise ValueError('setInstrumentSettings requires a non-empty settings mapping')
+            if not isinstance(args.get('settings'),dict) or not args['settings']:
+                raise ValueError('setInstrumentSettings requires a non-empty settings mapping')
         if op in ('rename','place','placeInstrument','copy','replace'):
             for key in ('ref','new_ref'):
                 if key in args and (not isinstance(args[key],str) or not args[key] or '\0' in args[key]): raise ValueError('Invalid reference')

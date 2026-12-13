@@ -314,6 +314,8 @@ class WorkflowManager:
         placed_instrument_refs = set()
         has_generated_instrument_ref = False
         for op in ops:
+            if op['operation'] in ('placeInstrument','setInstrumentSettings') and 'writes' in op.get('arguments',{}):
+                raise NeedsInput('Use settings instead of internal instrument writes')
             if op['operation']=='place':
                 a=op.get('arguments',{});r={k:a.get(k,'') for k in ('name','family','group','manufacturer')}
                 if not isinstance(r['name'],str):raise NeedsInput('Library names must be literal strings during preflight')
@@ -394,7 +396,7 @@ class WorkflowManager:
                 a['res_id']=entry['res_id']
                 a['flags']=entry['flags']
                 a['create_kind']=entry['create_kind']
-            if op['operation']=='setInstrumentSettings' and 'writes' not in a:
+            if op['operation']=='setInstrumentSettings':
                 settings=a.get('settings')
                 if not isinstance(settings,dict) or not settings:
                     issues.append({'operation':op,'error':'setInstrumentSettings requires a non-empty settings mapping'})
